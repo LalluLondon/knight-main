@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Knight's Oath</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=EB+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d0b07;
+            --gold: #c9a84c;
+            --light-gold: #e8c96d;
+            --ash: #e8dfd0;
+            --muted: #8a7d6a;
+            --blood: #6b1a1a;
+            --font-head: 'Cinzel', serif;
+            --font-body: 'EB Garamond', serif;
+            --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            cursor: none;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--ash);
+            font-family: var(--font-body);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            opacity: 0;
+            transition: opacity 1.5s ease;
+        }
+
+        #cursor {
+            position: fixed; pointer-events: none; z-index: 99998; width: 20px; height: 20px;
+            transform: translate(-50%, -50%); transition: transform 0.15s ease, opacity 0.3s ease;
+            font-size: 16px; color: var(--gold); display: flex; align-items: center; justify-content: center;
+        }
+
+        #scroll-track {
+            position: fixed; right: 18px; top: 0; width: 1px; background: rgba(201,168,76,0.15); height: 100vh; z-index: 1000;
+        }
+        #scroll-progress {
+            background: #c9a84c; width: 1px; height: 0; transition: height 0.1s linear;
+        }
+
+        #flash {
+            position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 9000; transition: opacity 0.15s;
+        }
+
+        .grain {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            pointer-events: none;
+            z-index: 8000;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.5'/%3E%3C/svg%3E");
+            opacity: 0.12;
+            transition: opacity 2s var(--ease);
+        }
+
+        @keyframes filmBurn {
+            0% { opacity: 0.1; }
+            50% { opacity: 0.25; }
+            100% { opacity: 0.1; }
+        }
+
+        .grain.dying {
+            animation: filmBurn 4s infinite ease-in-out;
+        }
+
+        .cinzel { font-family: var(--font-head); }
+        .garamond { font-family: var(--font-body); font-style: italic; }
+        .gold { color: var(--gold); }
+        .ash { color: var(--ash); }
+        .muted { color: var(--muted); }
+
+        @keyframes kenBurns {
+          0%   { transform: scale(1.05) translate(0px, 0px); }
+          33%  { transform: scale(1.08) translate(-8px, -4px); }
+          66%  { transform: scale(1.06) translate(6px, 3px); }
+          100% { transform: scale(1.05) translate(0px, 0px); }
+        }
+        .kb-bg {
+            position: absolute;
+            inset: -5%;
+            width: 110%;
+            height: 110%;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            animation: kenBurns 30s ease-in-out infinite;
+            will-change: transform;
+            z-index: -1;
+        }
+
+        .vignette {
+            position: absolute; inset: 0; pointer-events: none;
+            background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.4) 60%, rgba(0,0,0,0.85) 100%);
+            z-index: 1;
+        }
+
+        .watermark {
+            font-size: clamp(100px, 20vw, 280px);
+            color: var(--gold);
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 0;
+            user-select: none;
+            pointer-events: none;
+            white-space: nowrap;
+            opacity: 0.03;
+        }
+
+        @keyframes sectionReveal {
+          from { opacity: 0; transform: translateY(30px) skewY(0.5deg); filter: blur(4px); }
+          to   { opacity: 1; transform: translateY(0) skewY(0deg); filter: blur(0); }
+        }
+        .reveal-item { opacity: 0; }
+        .reveal-item.visible { animation: sectionReveal 1.2s cubic-bezier(0.25, 0.1, 0.25, 1) forwards; }
+
+        .mobile-text { display: none; }
+
+        section {
+            height: 100vh;
+            min-height: 100vh;
+            max-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* HERO - SECTION 1 */
+        .section-hero {
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+            background: var(--bg);
+        }
+
+        .hero-sticky {
+            position: relative;
+            top: 0;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1500px;
+        }
+
+        .hero-image-container {
+            width: 100vw;
+            height: 100vh;
+            transform-style: preserve-3d;
+            will-change: transform;
+            transform: rotateX(20deg) scale(0.85); /* Starting state */
+            transform-origin: center center;
+            position: absolute;
+            top: 0; left: 0;
+            z-index: 1;
+            background-color: var(--bg);
+        }
+
+        .hero-overlay {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(13,11,7,0.3) 0%, rgba(13,11,7,0.8) 100%);
+            pointer-events: none;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 4;
+            text-align: center;
+            padding: 0 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .hero-label {
+            font-size: 11px;
+            letter-spacing: 6px;
+            margin-bottom: 2rem;
+        }
+
+        .hero-heading {
+            font-size: clamp(38px, 6vw, 72px);
+            margin-bottom: 2rem;
+            text-shadow: 0 4px 20px rgba(0,0,0,0.8);
+            line-height: 1.1;
+        }
+
+        .hero-caption {
+            font-size: 18px;
+            max-width: 600px;
+            margin: 0 auto;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+        }
+
+        .hero-chapter-label {
+            position: absolute;
+            bottom: 40px;
+            left: 40px;
+            font-size: 11px;
+            letter-spacing: 2px;
+            z-index: 4;
+        }
+
+        .hero-scroll-descend {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 10px;
+            letter-spacing: 4px;
+            z-index: 4;
+        }
+
+        .hero-line {
+            width: 0;
+            height: 1px;
+            background: var(--gold);
+            margin: 2rem auto;
+            transition: width 0.8s var(--ease);
+        }
+        .hero-line.active { width: 100px; }
+
+        /* VIDEO - NEW SECTION 1.5 */
+        section {
+            height: 100vh;
+            min-height: 100vh;
+            max-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .section-video {
+            height: 100vh;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #000;
+        }
+
+        .video-zoom-container {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+        }
+
+        .video-zoom-element {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0; left: 0;
+            animation: slowZoom 8s infinite alternate ease-in-out;
+        }
+
+        @keyframes slowZoom {
+            0% { transform: scale(1.0); }
+            100% { transform: scale(1.05); }
+        }
+
+        .video-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.35);
+            z-index: 2;
+        }
+
+        .video-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            width: 100%;
+            z-index: 4;
+            padding: 0 20px;
+        }
+
+        .video-label {
+            font-size: 10px;
+            letter-spacing: 4px;
+            margin-bottom: 2rem;
+        }
+
+        .video-heading {
+            font-size: clamp(30px, 5vw, 52px);
+            text-shadow: 0 4px 15px rgba(0,0,0,0.8);
+        }
+
+        /* SPOTLIGHT - SECTION 2 */
+        .section-spotlight {
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+            background: #080604;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4rem 20px;
+            z-index: 2;
+        }
+
+        .spotlight-card {
+            position: relative;
+            width: 100%;
+            max-width: 1080px;
+            aspect-ratio: 16/9;
+            border: 1px solid rgba(201,168,76,0.3);
+            overflow: hidden;
+        }
+
+        @media (max-width: 768px) {
+            .spotlight-card { aspect-ratio: 4/5; }
+        }
+
+        .spotlight-glow {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 2;
+            background: radial-gradient(circle 400px at 50% 50%, rgba(201,168,76,0.15), transparent 60%);
+            opacity: 0;
+            transition: opacity 0.3s var(--ease);
+        }
+        
+        .spotlight-card:hover .spotlight-glow {
+            opacity: 1;
+        }
+
+        .card-corner {
+            position: absolute;
+            color: var(--gold);
+            font-size: 16px;
+            z-index: 5;
+            line-height: 1;
+        }
+        .card-corner.tl { top: 20px; left: 20px; }
+        .card-corner.tr { top: 20px; right: 20px; }
+        .card-corner.bl { bottom: 20px; left: 20px; }
+        .card-corner.br { bottom: 20px; right: 20px; }
+
+        .spotlight-content {
+            position: relative;
+            z-index: 4;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .spotlight-label {
+            font-size: 10px;
+            letter-spacing: 4px;
+            margin-bottom: 2rem;
+        }
+
+        .spotlight-heading {
+            font-size: clamp(28px, 4vw, 48px);
+            margin-bottom: 2rem;
+            max-width: 800px;
+            line-height: 1.2;
+            text-shadow: 0 4px 15px rgba(0,0,0,0.8);
+        }
+
+        .spotlight-body {
+            font-size: 18px;
+            max-width: 600px;
+            line-height: 1.6;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+        }
+
+        /* PARALLAX - SECTION 3 */
+        .section-parallax {
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+            background: #000;
+        }
+
+        .parallax-sticky {
+            position: relative;
+            top: 0;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .parallax-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            z-index: 2;
+        }
+
+        .parallax-chapter {
+            position: absolute;
+            top: 40px;
+            right: 40px;
+            font-size: 10px;
+            letter-spacing: 2px;
+            z-index: 4;
+        }
+        
+        .parallax-text-container {
+            position: absolute;
+            bottom: 80px;
+            left: 40px;
+            z-index: 4;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .parallax-line {
+            font-size: clamp(20px, 3vw, 24px);
+            text-shadow: 0 4px 15px rgba(0,0,0,0.9);
+        }
+
+        /* INTERSTITIAL - SECTION 3.5 */
+        .section-interstitial {
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            background: #000;
+        }
+
+        /* VICTORY - SECTION 4 */
+        .section-victory {
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .victory-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            box-shadow: inset 0 0 300px rgba(80,0,0,0.9);
+            z-index: 2;
+        }
+
+        .victory-chapter {
+            position: absolute;
+            top: 40px;
+            left: 40px;
+            font-size: 10px;
+            letter-spacing: 2px;
+            z-index: 4;
+        }
+
+        .victory-date {
+            position: absolute;
+            bottom: 40px;
+            right: 40px;
+            font-size: 10px;
+            letter-spacing: 2px;
+            z-index: 4;
+        }
+
+        .victory-content {
+            position: relative;
+            z-index: 4;
+            text-align: center;
+            padding: 0 20px;
+            max-width: 900px;
+        }
+
+        .victory-h1, .victory-h2 {
+            font-size: clamp(36px, 5vw, 64px);
+            line-height: 1.1;
+            text-shadow: 0 5px 20px rgba(0,0,0,0.9);
+        }
+
+        .victory-h2 {
+            margin-top: 0.5rem;
+        }
+
+        .victory-divider {
+            width: 0;
+            height: 1px;
+            background: var(--gold);
+            margin: 3rem auto;
+            transition: width 0.8s var(--ease) 1s; /* delayed */
+        }
+
+        .victory-content.triggered .victory-divider {
+            width: 80px;
+        }
+
+        .victory-caption {
+            font-size: 18px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.9);
+        }
+
+        /* EPITAPH - SECTION 5 */
+        .section-epitaph {
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+            background: #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            z-index: 10;
+        }
+
+        .epitaph-content {
+            padding: 0 20px;
+            position: relative;
+            z-index: 4;
+        }
+
+        .epitaph-cross {
+            font-size: 20px;
+            margin-bottom: 2rem;
+            color: var(--gold);
+        }
+
+        .epitaph-line1, .epitaph-line2 {
+            font-size: 20px;
+            margin-bottom: 1rem;
+        }
+        
+        .epitaph-line2 {
+            margin-bottom: 0;
+        }
+
+        .epitaph-date {
+            font-size: 10px;
+            letter-spacing: 4px;
+            margin-top: 3rem;
+            color: var(--gold);
+        }
+
+        @media (max-width: 768px) {
+            * { cursor: auto !important; }
+            #cursor { display: none !important; }
+            #scroll-track { display: none !important; }
+            .desktop-text { display: none !important; }
+            .mobile-text { display: inline !important; animation: pulse 2s infinite; }
+            .kb-bg { background-position: center top !important; background-attachment: scroll !important; }
+            @keyframes pulse { 0%,100%{opacity:0.5} 50%{opacity:1} }
+        }
+
+        @media (max-width: 768px) {
+            section, .kb-bg, [style*="background-attachment"] {
+                background-attachment: scroll !important;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- 1. Preloader -->
+    <div id="preloader" style="position: fixed; inset: 0; background: #000; z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: auto; transition: opacity 1.5s ease;">
+        <div id="p-cross" class="cinzel gold" style="font-size: 24px; opacity: 0; transition: opacity 1s ease; margin-bottom: 2rem;">&#10013;</div>
+        <div id="p-sub" class="cinzel gold" style="font-size: 11px; letter-spacing: 6px; opacity: 0; transition: opacity 1s ease; margin-bottom: 2rem; text-align: center;">A &middot; D O C U M E N T A R Y &middot; F I L M &middot; E X P E R I E N C E</div>
+        <div id="p-head" class="cinzel ash" style="font-size: 64px; opacity: 0; transition: opacity 1s ease; text-align: center;">THE KNIGHT'S OATH</div>
+    </div>
+
+    <!-- 3. Cursor -->
+    <div id="cursor" class="cinzel">&#10013;</div>
+
+    <!-- 2. Scroll Progress -->
+    <div id="scroll-track">
+        <div id="scroll-progress"></div>
+    </div>
+
+    <!-- 5. Black flash -->
+    <div id="flash"></div>
+
+    <div class="grain" id="filmGrain"></div>
+    
+    <audio id="bg-audio" loop preload="auto" autoplay>
+        <source src="assets/audio.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="ambient-audio" loop preload="auto" autoplay>
+        <source src="assets/ambient.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="main-content">
+        <!-- SECTION 1 -->
+        <section class="section-hero" id="s-hero">
+            <div class="hero-sticky">
+                <div class="hero-image-container" id="heroImage">
+                    <div class="kb-bg" style="background-image: url('assets/image1.jpg'); animation-delay: 0s;"></div>
+                    <div class="watermark cinzel">AMOR</div>
+                    <div class="vignette"></div>
+                    <div class="hero-overlay" style="z-index: 3;"></div>
+                </div>
+                
+                <div class="hero-content">
+                    <div class="cinzel gold hero-label reveal-item">A N C I E N T &middot; O A T H S</div>
+                    <div class="cinzel ash hero-heading reveal-item">Even in bloom,<br>he never forgot.</div>
+                    <div class="garamond muted hero-caption reveal-item">Of all the knights chronicled in the age of iron, none were as remembered for their tenderness as their terror.</div>
+                    <div class="hero-line reveal-item" id="heroLine"></div>
+                </div>
+
+                <div class="cinzel gold hero-chapter-label reveal-item">Chapter I &middot; The Bloom of Iron</div>
+                <div class="cinzel gold hero-scroll-descend reveal-item">
+                    <span class="desktop-text">scroll to descend &darr;</span>
+                    <span class="mobile-text">touch to begin &darr;</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 1.5 - VIDEO -->
+        <section class="section-video" id="s-video">
+            <video id="hero-video" autoplay muted loop playsinline
+              style="position:absolute;top:0;left:0;width:100%;height:100%;
+              object-fit:cover;z-index:1;pointer-events:none;
+              animation:slowZoom 8s infinite alternate ease-in-out;">
+              <source src="assets/video.mp4" type="video/mp4">
+              <source src="video.mp4" type="video/mp4">
+            </video>
+            <div style="background:rgba(0,0,0,0.45);position:absolute;inset:0;z-index:2;pointer-events:none;"></div>
+            <div class="video-content" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;width:100%;z-index:4;padding:0 20px;">
+                <div class="cinzel gold video-label reveal-item">T H E &middot; O A T H</div>
+                <div class="cinzel ash video-heading reveal-item">Before the battle, there was only stillness.</div>
+            </div>
+        </section>
+
+        <!-- SECTION 2 -->
+        <section class="section-spotlight" id="s-spotlight">
+            <div class="spotlight-card reveal-item" id="spotlightCard">
+                <div style="position:absolute; inset:0; z-index:-1; overflow:hidden;">
+                    <div class="kb-bg" style="background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('assets/image2.jpg'); background-position: center top; background-size: cover; animation-delay: -10s;"></div>
+                </div>
+                <div class="watermark cinzel" style="z-index: 0;">HONOR</div>
+                <div class="vignette" style="z-index: 1;"></div>
+                <div class="spotlight-glow" id="spotlightGlow" style="z-index: 2;"></div>
+                
+                <div class="card-corner tl reveal-item">&#10022;</div>
+                <div class="card-corner tr reveal-item">&#10022;</div>
+                <div class="card-corner bl reveal-item">&#10022;</div>
+                <div class="card-corner br reveal-item">&#10022;</div>
+
+                <div class="spotlight-content">
+                    <div class="cinzel gold spotlight-label reveal-item">T H E &middot; G U A R D I A N</div>
+                    <div class="cinzel gold spotlight-heading reveal-item">Love did not soften him. It sharpened his blade.</div>
+                    <div class="garamond ash spotlight-body reveal-item">To love a homeland is not a gentle thing. It is the weight of every face you've ever known, carried into every battle you fight alone.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3 -->
+        <section class="section-parallax" id="s-parallax">
+            <div class="parallax-sticky">
+                <div class="parallax-bg-container" id="parallaxBg" style="position: absolute; inset: 0; z-index: -1; overflow: hidden; will-change: transform; transform: scale(1.0); transform-origin: center center;">
+                    <div class="kb-bg" style="background-image: url('assets/image3.jpg'); filter: brightness(0.85) contrast(1.1) saturate(1.2); animation-delay: -20s;"></div>
+                </div>
+                <div class="watermark cinzel" style="z-index: 0;">MILITIA</div>
+                <div class="vignette" style="z-index: 1;"></div>
+                <div class="parallax-overlay" style="z-index: 2;"></div>
+                
+                <div class="cinzel gold parallax-chapter reveal-item">Chapter II &middot; The Long Road</div>
+                
+                <div class="parallax-text-container">
+                    <div class="garamond ash parallax-line" id="typewriter-line" style="opacity: 1; transform: translateY(0); display: block; min-height: 1.5em;"></div>
+                    <div class="garamond gold parallax-line reveal-item" id="typewriter-fade-line">He marched because someone had to.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3.5 - INTERSTITIAL -->
+        <section class="section-interstitial" id="s-interstitial">
+            <div class="interstitial-content" id="interstitial-content" style="position: relative; z-index: 4; text-align: center; opacity: 0; transition: opacity 0.8s var(--ease);">
+                <div id="interstitial-rule" style="width: 0; height: 1px; background: var(--gold); margin: 0 auto 2rem auto; transition: width 0.8s var(--ease);"></div>
+                <div class="cinzel gold interstitial-quote" style="font-size: 32px; letter-spacing: 2px;">"Some men are forged. He was consecrated."</div>
+            </div>
+        </section>
+
+        <!-- SECTION 4 -->
+        <section class="section-victory" id="s-victory">
+            <div class="victory-bg-container" style="position: absolute; inset: -20px; z-index: -1; overflow: hidden;">
+                <div class="kb-bg" style="background-image: url('assets/image4.jpg'); animation-delay: -5s; filter: sepia(0.4) saturate(1.8) hue-rotate(-20deg);"></div>
+            </div>
+            <div class="watermark cinzel" style="z-index: 0;">VICTORIA</div>
+            <div class="vignette" style="z-index: 1;"></div>
+            <div class="victory-overlay" style="z-index: 2;"></div>
+            
+            <div class="cinzel gold victory-chapter reveal-item">Chapter III &middot; The Crown</div>
+            
+            <div class="victory-content" id="victoryContent">
+                <div class="cinzel ash victory-h1 reveal-item">For every soul he loved,</div>
+                <div class="cinzel gold victory-h2 reveal-item">he won.</div>
+                <div class="victory-divider reveal-item"></div>
+                <div class="garamond ash victory-caption reveal-item">The crown was not taken. It was earned &mdash; in mud, in blood, in silence.</div>
+            </div>
+            
+            <div class="cinzel gold victory-date reveal-item">Victory &middot; 1187 A.D.</div>
+        </section>
+
+        <!-- SECTION 5 -->
+        <section class="section-epitaph" id="s-epitaph">
+            <div class="epitaph-bg-container" style="position: absolute; inset: 0; z-index: -1; opacity: 0.2; overflow: hidden;">
+                <div class="kb-bg" style="background-image: url('assets/image5.jpg'); animation-delay: -15s;"></div>
+            </div>
+            <div class="watermark cinzel" style="z-index: 0;">MEMORIA</div>
+            <div class="vignette" style="z-index: 1;"></div>
+            
+            <div class="epitaph-content" id="epitaphContent">
+                <div class="cinzel epitaph-cross reveal-item">&#10013;</div>
+                <div class="cinzel muted epitaph-line1 reveal-item">He is not remembered in the histories.</div>
+                <div class="cinzel ash epitaph-line2 reveal-item">He is remembered in the fields that still grow.</div>
+                <div class="cinzel epitaph-date reveal-item">M C M L X X V I I</div>
+                <div class="reveal-item" style="margin-top:4rem;font-family:'Cinzel',serif;font-size:10px;letter-spacing:6px;color:rgba(201,168,76,0.4);text-transform:uppercase;">A &nbsp; K R E A C R E A T I V E S &nbsp; P R O D U C T I O N</div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // ------------------
+        // Preload & Fade Ins
+        // ------------------
+        window.addEventListener('load', () => {
+            const token = "token_" + Math.random().toString(36).substr(2);
+            localStorage.setItem('auth_token', token);
+
+            setTimeout(() => {
+                const cross = document.getElementById('p-cross');
+                if(cross) cross.style.opacity = '1';
+            }, 100);
+            
+            setTimeout(() => {
+                const sub = document.getElementById('p-sub');
+                if(sub) sub.style.opacity = '1';
+            }, 1100);
+            
+            setTimeout(() => {
+                const head = document.getElementById('p-head');
+                if(head) head.style.opacity = '1';
+            }, 2100);
+            
+            setTimeout(() => {
+                const pl = document.getElementById('preloader');
+                if(pl) {
+                    pl.style.opacity = '0';
+                    pl.style.pointerEvents = 'none';
+                }
+                document.body.style.opacity = '1';
+                
+                setTimeout(() => {
+                    const heroLine = document.getElementById('heroLine');
+                    if (heroLine) heroLine.classList.add('active');
+                    const heroReveals = document.getElementById('s-hero').querySelectorAll('.reveal-item');
+                    heroReveals.forEach((item, idx) => {
+                        item.style.animationDelay = (idx * 0.15) + 's';
+                        item.classList.add('visible');
+                    });
+                }, 1500); 
+            }, 5000); 
+        });
+
+        // ------------------
+        // Cursor
+        // ------------------
+        let cx = 0, cy = 0, mx = window.innerWidth/2, my = window.innerHeight/2;
+        document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+        function animateCursor() {
+            cx += (mx - cx) * 0.12;
+            cy += (my - cy) * 0.12;
+            const cursor = document.getElementById('cursor');
+            if (cursor) {
+                cursor.style.left = cx + 'px';
+                cursor.style.top = cy + 'px';
+            }
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+        // ------------------
+        // Scroll Progress
+        // ------------------
+        window.addEventListener('scroll', () => {
+            const track = document.getElementById('scroll-track');
+            if(window.getComputedStyle(track).display !== 'none') {
+                const scrolled = window.scrollY / (document.body.scrollHeight - window.innerHeight);
+                document.getElementById('scroll-progress').style.height = (scrolled * 100) + '%';
+            }
+        });
+
+        // ------------------
+        // Audio
+        // ------------------
+        const bgAudio = document.getElementById('bg-audio');
+        const ambientAudio = document.getElementById('ambient-audio');
+
+        // ------------------
+        // Scroll Physics
+        // ------------------
+        function lockScroll() {
+            document.body.style.overflow = 'hidden';
+            setTimeout(() => document.body.style.overflow = '', 400);
+        }
+
+        const sHero = document.getElementById('s-hero');
+        const heroImg = document.getElementById('heroImage');
+        const sParallax = document.getElementById('s-parallax');
+        const parallaxBg = document.getElementById('parallaxBg');
+        let ticking = false;
+
+        function handleScroll() {
+            const scrollY = window.scrollY;
+            const wHeight = window.innerHeight;
+
+            // Hero Zoom
+            const heroRect = sHero.getBoundingClientRect();
+            if (heroRect.top <= 0 && heroRect.bottom >= 0) {
+                const progress = Math.min(1, Math.max(0, -heroRect.top / (sHero.offsetHeight - wHeight)));
+                const rotX = 20 - (progress * 20);
+                const scl = 0.85 + (progress * 0.15);
+                heroImg.style.transform = `rotateX(${rotX}deg) scale(${scl})`;
+            } else if (heroRect.top > 0) {
+                heroImg.style.transform = `rotateX(20deg) scale(0.85)`;
+            } else if (heroRect.bottom < 0) {
+                heroImg.style.transform = `rotateX(0deg) scale(1)`;
+            }
+
+            // Parallax Zoom
+            const pRect = sParallax.getBoundingClientRect();
+            if (pRect.top <= wHeight && pRect.bottom >= 0) {
+                const progress = Math.min(1, Math.max(0, (wHeight - pRect.top) / (sParallax.offsetHeight)));
+                const zoomScl = 1.0 + (progress * 0.25);
+                parallaxBg.style.transform = `scale(${zoomScl})`;
+            }
+
+            ticking = false;
+        }
+
+        window.addEventListener('scroll', () => {
+            if (!ticking) {
+                window.requestAnimationFrame(handleScroll);
+                ticking = true;
+            }
+        });
+        handleScroll();
+
+        // ------------------
+        // Spotlight Card Effect
+        // ------------------
+        const card = document.getElementById('spotlightCard');
+        const glow = document.getElementById('spotlightGlow');
+        if (card) {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                glow.style.background = `radial-gradient(circle 400px at ${x}px ${y}px, rgba(201,168,76,0.15), transparent 60%)`;
+            });
+            card.addEventListener('mouseleave', () => {
+                 glow.style.background = `radial-gradient(circle 400px at 50% 50%, rgba(201,168,76,0.15), transparent 60%)`;
+            });
+        }
+
+        // ------------------
+        // Observers
+        // ------------------
+        
+        // 1. Reveal Elements
+        const sectionObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const reveals = entry.target.querySelectorAll('.reveal-item:not(.visible)');
+                    reveals.forEach((item, idx) => {
+                        item.style.animationDelay = (idx * 0.15) + 's';
+                        item.classList.add('visible');
+                    });
+                    
+                    if(entry.target.id === 's-victory') {
+                        const content = document.getElementById('victoryContent');
+                        if(content) content.classList.add('triggered');
+                    }
+                    if(entry.target.id === 's-epitaph') {
+                        document.getElementById('filmGrain').classList.add('dying');
+                    }
+                } else {
+                    if(entry.target.id === 's-epitaph') {
+                        document.getElementById('filmGrain').classList.remove('dying');
+                    }
+                }
+            });
+        }, { threshold: 0.25 });
+        document.querySelectorAll('section').forEach(sec => sectionObserver.observe(sec));
+
+        // 2. Flash Transition
+        function flashTransition() {
+            const f = document.getElementById('flash');
+            if(!f) return;
+            f.style.opacity = '0.6';
+            lockScroll();
+            setTimeout(() => f.style.opacity = '0', 150);
+        }
+
+        let loadedFirstSection = false;
+        let currentFlashSection = null;
+        const flashObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    if (!loadedFirstSection) {
+                        loadedFirstSection = true;
+                        currentFlashSection = entry.target.id;
+                    } else if (currentFlashSection !== entry.target.id) {
+                        flashTransition();
+                        currentFlashSection = entry.target.id;
+                    }
+                }
+            });
+        }, { threshold: 0.15 });
+        document.querySelectorAll('section').forEach(sec => flashObserver.observe(sec));
+
+        // 3. Typewriter Parallax
+        function typeWriter(el, text, speed = 55) {
+            el.textContent = '';
+            let i = 0;
+            const timer = setInterval(() => {
+                el.textContent += text[i];
+                i++;
+                if (i >= text.length) clearInterval(timer);
+            }, speed);
+        }
+        
+        let typewriterTriggered = false;
+        const textIO = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting && !typewriterTriggered) {
+                     typewriterTriggered = true;
+                     const el = document.getElementById('typewriter-line');
+                     typeWriter(el, "He marched not for glory.");
+                     setTimeout(() => {
+                         const fline = document.getElementById('typewriter-fade-line');
+                         if(fline) {
+                            fline.style.animationDelay = '0s';
+                            fline.classList.add('visible');
+                         }
+                     }, ("He marched not for glory.".length * 55) + 600);
+                }
+            });
+        }, { threshold: 0.15 });
+        const sParal = document.getElementById('s-parallax');
+        if(sParal) textIO.observe(sParal);
+
+        // 4. Interstitial Quote
+        const interObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                const content = document.getElementById('interstitial-content');
+                const rule = document.getElementById('interstitial-rule');
+                if (entry.isIntersecting) {
+                    content.style.opacity = '1';
+                    rule.style.width = '60px';
+                } else {
+                    content.style.opacity = '0';
+                    rule.style.width = '0px';
+                }
+            });
+        }, { threshold: 0.25 });
+        const sInter = document.getElementById('s-interstitial');
+        if(sInter) interObserver.observe(sInter);
+
+        // 5. Victory Audio Swell
+        function swellAudio(audio, targetVol, duration) {
+            if(audio.swellTimer) clearInterval(audio.swellTimer);
+            const start = audio.volume;
+            const diff = targetVol - start;
+            const steps = 60;
+            const interval = duration / steps;
+            let step = 0;
+            audio.swellTimer = setInterval(() => {
+                step++;
+                audio.volume = Math.min(1, Math.max(0, start + (diff * step / steps)));
+                if (step >= steps) clearInterval(audio.swellTimer);
+            }, interval);
+        }
+        const swellObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (!bgAudio) return;
+                if (entry.isIntersecting) {
+                    swellAudio(bgAudio, 0.28, 3000);
+                } else {
+                    swellAudio(bgAudio, 0.15, 2000);
+                }
+            });
+        }, { threshold: 0.15 });
+        const sVic = document.getElementById('s-victory');
+        if(sVic) swellObserver.observe(sVic);
+
+
+        // Video autoplay fallback
+        const heroVideo = document.getElementById('hero-video');
+        if (heroVideo) {
+            heroVideo.play().catch(() => {
+                const playVideo = () => { heroVideo.play(); };
+                document.addEventListener('click', playVideo, { once: true });
+                document.addEventListener('scroll', playVideo, { once: true });
+                document.addEventListener('touchstart', playVideo, { once: true });
+            });
+        }
+
+    </script>
